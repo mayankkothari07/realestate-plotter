@@ -24,6 +24,7 @@
   .field input[type=month] { color: #444; }
   .field .hint { font-size: 11px; color: #999; margin-top: 3px; }
   .field .derived { font-size: 11px; color: #2563eb; margin-top: 3px; font-weight: 500; }
+  .field .derived-res { font-size: 11px; color: #16a34a; margin-top: 3px; font-weight: 500; }
   .prefix-wrap { position: relative; }
   .prefix-wrap span { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); font-size: 13px; color: #888; pointer-events: none; }
   .prefix-wrap input { padding-left: 22px; }
@@ -36,9 +37,11 @@
   .metric.blue .mval { color: #2563eb; }
   .breakdown { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
   .row { display: flex; justify-content: space-between; font-size: 13px; padding: 5px 0; border-bottom: 1px solid #f0f0f0; }
-  .row:last-child { border-bottom: none; font-weight: 600; color: #1a1a1a; }
+  .row:last-child { border-bottom: none; font-weight: 600; }
   .row .lbl { color: #555; }
   .row .val { color: #1a1a1a; font-variant-numeric: tabular-nums; }
+  .row.com .lbl { color: #b45309; }
+  .row.res .lbl { color: #15803d; }
   .bar-wrap { margin-top: .5rem; }
   .bar-track { height: 24px; border-radius: 6px; overflow: hidden; display: flex; background: #eee; }
   .bar-seg { height: 100%; display: flex; align-items: center; justify-content: center; font-size: 10px; color: #fff; font-weight: 600; white-space: nowrap; overflow: hidden; transition: width .4s; }
@@ -49,6 +52,7 @@
   .info-box { border-radius: 7px; padding: .6rem .9rem; font-size: 12px; margin-top: .5rem; }
   .info-amber { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; }
   .info-green { background: #f0fdf4; border: 1px solid #bbf7d0; color: #166534; }
+  .warn-box { background: #fff7ed; border: 1px solid #fed7aa; border-radius: 7px; padding: .5rem .9rem; font-size: 11px; color: #c2410c; margin-top: 6px; display: none; }
   @media (max-width: 700px) {
     .g3, .g4, .g5, .results-grid { grid-template-columns: 1fr 1fr; }
     .g2, .breakdown { grid-template-columns: 1fr; }
@@ -75,7 +79,7 @@
       <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
       Land Details
     </div>
-    <div class="grid g4">
+    <div class="grid g3">
       <div class="field">
         <label>Land area (acres)</label>
         <input type="number" id="acres" value="1" min="0.1" step="0.1" oninput="calc()">
@@ -86,11 +90,37 @@
         <div class="hint">Default: 26,000 sqft/acre</div>
       </div>
       <div class="field">
-        <label>Residential selling price (₹ per sqft)</label>
+        <label>Total plottable area</label>
+        <input type="text" id="r-plotAreaDisplay" readonly style="background:#f0f4ff;color:#2563eb;font-weight:500;border-color:#c7d7f9;">
+        <div class="hint">Auto-calculated from acres × sqft/acre</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PLOT TYPE SPLIT -->
+  <div class="card">
+    <div class="card-title">
+      <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+      Plot Type Split
+    </div>
+    <div class="grid g4">
+      <div class="field">
+        <label>Commercial area (sqft) — total project</label>
+        <input type="number" id="comArea" value="0" min="0" step="100" oninput="calc()">
+        <div class="hint">Enter 0 if no commercial plots</div>
+        <div id="comAreaWarn" class="warn-box">Exceeds total sellable area!</div>
+      </div>
+      <div class="field">
+        <label>Residential area (sqft)</label>
+        <input type="text" id="r-resAreaDisplay" readonly style="background:#f0fff4;color:#15803d;font-weight:500;border-color:#86efac;">
+        <div class="derived-res" id="r-resAreaPct">—</div>
+      </div>
+      <div class="field">
+        <label>Residential price (₹ per sqft)</label>
         <div class="prefix-wrap"><span>₹</span><input type="number" id="sellPriceRes" value="800" min="1" step="10" oninput="calc()"></div>
       </div>
       <div class="field">
-        <label>Commercial selling price (₹ per sqft)</label>
+        <label>Commercial price (₹ per sqft)</label>
         <div class="prefix-wrap"><span>₹</span><input type="number" id="sellPriceCom" value="1200" min="1" step="10" oninput="calc()"></div>
       </div>
     </div>
@@ -184,12 +214,12 @@
 
     <div class="results-grid">
       <div class="metric green">
-        <div class="mlabel">Profit per sqft (avg)</div>
-        <div class="mval" id="m-profitSqft">—</div>
+        <div class="mlabel">Total profit</div>
+        <div class="mval" id="m-totalProfit">—</div>
       </div>
       <div class="metric green">
-        <div class="mlabel">Total profit (sold plots)</div>
-        <div class="mval" id="m-totalProfit">—</div>
+        <div class="mlabel">Blended profit / sqft</div>
+        <div class="mval" id="m-profitSqft">—</div>
       </div>
       <div class="metric blue">
         <div class="mlabel">Overall ROI</div>
@@ -203,7 +233,7 @@
 
     <div class="results-grid">
       <div class="metric">
-        <div class="mlabel">Break-even price / sqft</div>
+        <div class="mlabel">Break-even price / sqft (blended)</div>
         <div class="mval" id="m-breakeven">—</div>
       </div>
       <div class="metric">
@@ -226,17 +256,22 @@
       <div>
         <div style="font-size:12px;color:#888;margin-bottom:8px;font-weight:600;text-transform:uppercase;letter-spacing:.4px">Area summary</div>
         <div class="row"><span class="lbl">Total land area</span><span class="val" id="r-totalArea">—</span></div>
-        <div class="row"><span class="lbl">Plottable area</span><span class="val" id="r-plotArea">—</span></div>
-        <div class="row"><span class="lbl">Effective sellable (after buffer)</span><span class="val" id="r-sellArea">—</span></div>
+        <div class="row"><span class="lbl">Total plottable area</span><span class="val" id="r-plotArea">—</span></div>
+        <div class="row"><span class="lbl">Sellable after buffer (85%)</span><span class="val" id="r-sellArea">—</span></div>
+        <div class="row res"><span class="lbl">↳ Residential area</span><span class="val" id="r-resSell">—</span></div>
+        <div class="row com"><span class="lbl">↳ Commercial area</span><span class="val" id="r-comSell">—</span></div>
         <div class="row"><span class="lbl">Unsold buffer area</span><span class="val" id="r-unsoldArea">—</span></div>
       </div>
       <div>
-        <div style="font-size:12px;color:#888;margin-bottom:8px;font-weight:600;text-transform:uppercase;letter-spacing:.4px">Cost breakdown per sqft</div>
-        <div class="row"><span class="lbl">Land cost</span><span class="val" id="r-landSqft">—</span></div>
-        <div class="row"><span class="lbl">Development</span><span class="val" id="r-devSqft">—</span></div>
-        <div class="row"><span class="lbl">Stamp duty &amp; registration</span><span class="val" id="r-stampSqft">—</span></div>
-        <div class="row"><span class="lbl">Commission</span><span class="val" id="r-commSqft">—</span></div>
-        <div class="row"><span class="lbl">Other charges</span><span class="val" id="r-otherSqft">—</span></div>
+        <div style="font-size:12px;color:#888;margin-bottom:8px;font-weight:600;text-transform:uppercase;letter-spacing:.4px">Revenue &amp; cost breakdown</div>
+        <div class="row res"><span class="lbl">Residential revenue</span><span class="val" id="r-resRev">—</span></div>
+        <div class="row com"><span class="lbl">Commercial revenue</span><span class="val" id="r-comRev">—</span></div>
+        <div class="row"><span class="lbl">Total revenue</span><span class="val" id="r-totRev">—</span></div>
+        <div class="row"><span class="lbl" style="padding-top:6px">Land cost / sqft</span><span class="val" id="r-landSqft">—</span></div>
+        <div class="row"><span class="lbl">Development / sqft</span><span class="val" id="r-devSqft">—</span></div>
+        <div class="row"><span class="lbl">Stamp duty / sqft</span><span class="val" id="r-stampSqft">—</span></div>
+        <div class="row"><span class="lbl">Commission / sqft</span><span class="val" id="r-commSqft">—</span></div>
+        <div class="row"><span class="lbl">Other charges / sqft</span><span class="val" id="r-otherSqft">—</span></div>
         <div class="row"><span class="lbl">Total cost / sqft</span><span class="val" id="r-totalCostSqft">—</span></div>
       </div>
     </div>
@@ -247,13 +282,15 @@
       <div style="font-size:12px;color:#888;margin-bottom:6px">Revenue split</div>
       <div class="bar-track">
         <div class="bar-seg" id="bar-cost"   style="background:#64748b"></div>
-        <div class="bar-seg" id="bar-profit" style="background:#16a34a"></div>
-        <div class="bar-seg" id="bar-unsold" style="background:#d97706"></div>
+        <div class="bar-seg" id="bar-res"    style="background:#16a34a"></div>
+        <div class="bar-seg" id="bar-com"    style="background:#d97706"></div>
+        <div class="bar-seg" id="bar-unsold" style="background:#dc2626"></div>
       </div>
       <div class="bar-legend">
         <span><i style="background:#64748b"></i>Cost</span>
-        <span><i style="background:#16a34a"></i>Profit</span>
-        <span><i style="background:#d97706"></i>Unsold loss</span>
+        <span><i style="background:#16a34a"></i>Residential profit</span>
+        <span><i style="background:#d97706"></i>Commercial profit</span>
+        <span><i style="background:#dc2626"></i>Unsold loss</span>
       </div>
     </div>
   </div>
@@ -285,9 +322,9 @@ function getMonths() {
 function calc() {
   const acres         = +$('acres').value         || 0;
   const plotRatio     = +$('plotRatio').value     || 26000;
+  const comAreaInput  = +$('comArea').value       || 0;
   const sellPriceRes  = +$('sellPriceRes').value  || 0;
   const sellPriceCom  = +$('sellPriceCom').value  || 0;
-  const sellPrice     = (sellPriceRes + sellPriceCom) / 2;
   const landPriceAcre = +$('landPriceAcre').value || 0;
   const devCost       = +$('devCost').value       || 0;
   const commPct       = +$('commission').value    || 0;
@@ -297,32 +334,54 @@ function calc() {
   const stampPct      = +$('stampPct').value      || 0;
   const months        = getMonths();
 
-  // Land cost per sqft = price per acre ÷ plottable sqft per acre
-  const landCostPerSqft = plotRatio > 0 ? landPriceAcre / plotRatio : 0;
-  $('landCostSqftDerived').textContent = '= ' + fmtC(landCostPerSqft) + '/sqft on plot area';
-
   // Areas
   const totalLandSqft = acres * 43560;
   const plotArea      = acres * plotRatio;
   const sellableArea  = plotArea * (1 - unsoldPct / 100);
   const unsoldArea    = plotArea - sellableArea;
 
-  // Stamp duty: total land in hectares × rrRate × stampPct%
+  // Commercial capped at sellable area
+  const comArea = Math.min(comAreaInput, sellableArea);
+  const resArea = sellableArea - comArea;
+  const isOverflow = comAreaInput > sellableArea;
+
+  $('comAreaWarn').style.display = isOverflow ? 'block' : 'none';
+  $('r-plotAreaDisplay').value   = fmtSqft(plotArea);
+  $('r-resAreaDisplay').value    = fmtSqft(resArea);
+  $('r-resAreaPct').textContent  = plotArea > 0
+    ? fmtPct(resArea / plotArea * 100) + ' of plottable area'
+    : '—';
+
+  // Land cost per sqft = price per acre ÷ plottable sqft per acre
+  const landCostPerSqft = plotRatio > 0 ? landPriceAcre / plotRatio : 0;
+  $('landCostSqftDerived').textContent = '= ' + fmtC(landCostPerSqft) + '/sqft on plot area';
+
+  // Stamp duty
   const landHectares   = acres * 0.404686;
   const totalStampDuty = landHectares * rrRate * (stampPct / 100);
   const stampPerSqft   = plotArea > 0 ? totalStampDuty / plotArea : 0;
 
-  // Costs per sqft
-  const commPerSqft      = sellPrice * commPct / 100;
-  const totalCostPerSqft = landCostPerSqft + devCost + stampPerSqft + commPerSqft + otherCost;
-  const profitPerSqft    = sellPrice - totalCostPerSqft;
+  // Blended sell price (weighted by area)
+  const blendedSellPrice = sellableArea > 0
+    ? (resArea * sellPriceRes + comArea * sellPriceCom) / sellableArea
+    : 0;
 
-  // Totals
-  const totalInvestment = plotArea * totalCostPerSqft;
-  const totalRevenue    = sellableArea * sellPrice;
-  const totalProfit     = sellableArea * profitPerSqft;
-  const roi             = totalInvestment > 0 ? (totalProfit / totalInvestment * 100) : 0;
-  const margin          = totalRevenue    > 0 ? (totalProfit / totalRevenue    * 100) : 0;
+  // Commission based on blended price
+  const commPerSqft      = blendedSellPrice * commPct / 100;
+  const totalCostPerSqft = landCostPerSqft + devCost + stampPerSqft + commPerSqft + otherCost;
+
+  // Revenue
+  const resRevenue   = resArea * sellPriceRes;
+  const comRevenue   = comArea * sellPriceCom;
+  const totalRevenue = resRevenue + comRevenue;
+
+  // Investment & profit
+  const totalInvestment  = plotArea * totalCostPerSqft;
+  const totalProfit      = totalRevenue - totalInvestment;
+  const profitPerSqft    = sellableArea > 0 ? totalProfit / sellableArea : 0;
+  const roi              = totalInvestment > 0 ? (totalProfit / totalInvestment * 100) : 0;
+  const margin           = totalRevenue   > 0 ? (totalProfit / totalRevenue   * 100) : 0;
+  const breakeven        = totalCostPerSqft;
 
   let roiAnnual = null;
   if (months && months > 0 && totalInvestment > 0 && totalProfit / totalInvestment > -1) {
@@ -333,22 +392,27 @@ function calc() {
   $('r-totalArea').textContent  = fmtSqft(totalLandSqft);
   $('r-plotArea').textContent   = fmtSqft(plotArea);
   $('r-sellArea').textContent   = fmtSqft(sellableArea);
+  $('r-resSell').textContent    = fmtSqft(resArea);
+  $('r-comSell').textContent    = fmtSqft(comArea);
   $('r-unsoldArea').textContent = fmtSqft(unsoldArea) + ' (' + fmtPct(unsoldPct) + ')';
 
-  // Cost breakdown
+  // Revenue & cost
+  $('r-resRev').textContent        = fmtINR(resRevenue);
+  $('r-comRev').textContent        = fmtINR(comRevenue);
+  $('r-totRev').textContent        = fmtINR(totalRevenue);
   $('r-landSqft').textContent      = fmtC(landCostPerSqft);
   $('r-devSqft').textContent       = fmtC(devCost);
-  $('r-stampSqft').textContent     = fmtC(stampPerSqft) + '/sqft';
+  $('r-stampSqft').textContent     = fmtC(stampPerSqft);
   $('r-commSqft').textContent      = fmtC(commPerSqft);
   $('r-otherSqft').textContent     = fmtC(otherCost);
   $('r-totalCostSqft').textContent = fmtC(totalCostPerSqft);
 
   // Metrics
-  $('m-profitSqft').textContent  = fmtC(profitPerSqft);
   $('m-totalProfit').textContent = fmtINR(totalProfit);
+  $('m-profitSqft').textContent  = fmtC(profitPerSqft);
   $('m-roi').textContent         = fmtPct(roi);
   $('m-roiAnnual').textContent   = roiAnnual !== null ? fmtPct(roiAnnual) : '—';
-  $('m-breakeven').textContent   = fmtC(totalCostPerSqft);
+  $('m-breakeven').textContent   = fmtC(breakeven);
   $('m-margin').textContent      = fmtPct(margin);
   $('m-totalInv').textContent    = fmtINR(totalInvestment);
   $('m-totalRev').textContent    = fmtINR(totalRevenue);
@@ -357,34 +421,39 @@ function calc() {
   const setColor = (id, ok, type) => {
     $(id).parentElement.className = 'metric ' + (ok ? (type || 'green') : 'red');
   };
+  setColor('m-totalProfit', totalProfit  >= 0, 'green');
   setColor('m-profitSqft',  profitPerSqft >= 0, 'green');
-  setColor('m-totalProfit', totalProfit   >= 0, 'green');
-  setColor('m-roi',         roi           >= 0, 'blue');
+  setColor('m-roi',         roi          >= 0, 'blue');
   setColor('m-roiAnnual',   roiAnnual === null || roiAnnual >= 0, 'blue');
 
   // Info boxes
   $('stampInfo').textContent =
     'Total stamp duty: ' + fmtINR(totalStampDuty) +
     ' on ' + landHectares.toFixed(3) + ' ha  ·  ' +
-    fmtC(stampPerSqft) + '/sqft on plot area';
+    fmtC(stampPerSqft) + '/sqft';
 
   $('holdingInfo').textContent = months
     ? months + ' months  ·  Annualized ROI: ' + (roiAnnual !== null ? fmtPct(roiAnnual) : 'N/A')
     : 'Enter dates to see annualized ROI';
 
-  // Bar chart
-  const full    = plotArea * sellPrice || 1;
-  const pCost   = Math.max(0, totalInvestment / full * 100);
-  const pProfit = Math.max(0, totalProfit     / full * 100);
-  const pUnsold = Math.max(0, unsoldArea * sellPrice / full * 100);
-  const sum     = pCost + pProfit + pUnsold || 1;
+  // Bar chart — split by investment / res profit / com profit / unsold loss
+  const resCost    = resArea * totalCostPerSqft;
+  const comCost    = comArea * totalCostPerSqft;
+  const unsoldLoss = unsoldArea * blendedSellPrice;
+  const resProfit  = Math.max(0, resRevenue - resCost);
+  const comProfit  = Math.max(0, comRevenue - comCost);
 
-  ['cost','profit','unsold'].forEach((k, i) => {
-    const vals = [pCost, pProfit, pUnsold];
-    const el   = $('bar-' + k);
-    const w    = (vals[i] / sum * 100).toFixed(1);
-    el.style.width = w + '%';
-    el.textContent = vals[i] > 8 ? fmtPct(vals[i] / sum * 100) : '';
+  const full = totalInvestment + resProfit + comProfit + unsoldLoss || 1;
+  const segs = [
+    { id: 'bar-cost',   val: totalInvestment },
+    { id: 'bar-res',    val: resProfit },
+    { id: 'bar-com',    val: comProfit },
+    { id: 'bar-unsold', val: unsoldLoss },
+  ];
+  segs.forEach(s => {
+    const w = (Math.max(0, s.val) / full * 100).toFixed(1);
+    $(s.id).style.width  = w + '%';
+    $(s.id).textContent  = +w > 8 ? w + '%' : '';
   });
 }
 
