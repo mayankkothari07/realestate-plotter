@@ -16,7 +16,6 @@
 
   .card { background: #fff; border-radius: 10px; border: 1px solid #e2e5ea; padding: 1.25rem 1.5rem; margin-bottom: 1rem; }
   .card-title { font-size: 13px; font-weight: 600; color: #555; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 1rem; display: flex; align-items: center; gap: 8px; }
-  .card-title svg { opacity: 0.6; }
 
   .grid { display: grid; gap: 14px; }
   .g2 { grid-template-columns: 1fr 1fr; }
@@ -28,7 +27,9 @@
   .field input { width: 100%; border: 1px solid #d1d5db; border-radius: 7px; padding: 8px 10px; font-size: 14px; color: #1a1a1a; outline: none; transition: border-color .15s; background: #fafafa; }
   .field input:focus { border-color: #2563eb; background: #fff; box-shadow: 0 0 0 3px rgba(37,99,235,.1); }
   .field input[type=month] { color: #444; }
+  .field input[readonly] { background: #f0f4ff; color: #2563eb; font-weight: 500; cursor: default; border-color: #c7d7f9; }
   .field .hint { font-size: 11px; color: #999; margin-top: 3px; }
+  .field .derived { font-size: 11px; color: #2563eb; margin-top: 3px; font-weight: 500; }
 
   .prefix-wrap { position: relative; }
   .prefix-wrap span { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); font-size: 13px; color: #888; pointer-events: none; }
@@ -56,10 +57,10 @@
   .bar-legend i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
 
   .divider { border: none; border-top: 1px solid #eaedf1; margin: 1rem 0; }
-
-  .stamp-info { background: #fffbeb; border: 1px solid #fde68a; border-radius: 7px; padding: .6rem .9rem; font-size: 12px; color: #92400e; margin-top: .5rem; }
-
-  .scenario-banner { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: .75rem 1rem; font-size: 13px; color: #1e40af; margin-bottom: 1rem; display: flex; align-items: center; gap: 8px; }
+  .info-box { border-radius: 7px; padding: .6rem .9rem; font-size: 12px; margin-top: .5rem; }
+  .info-amber { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; }
+  .info-green { background: #f0fdf4; border: 1px solid #bbf7d0; color: #166534; }
+  .info-blue  { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; }
 
   @media (max-width: 700px) {
     .g3, .g4, .g5, .results-grid { grid-template-columns: 1fr 1fr; }
@@ -113,8 +114,9 @@
     </div>
     <div class="grid g5">
       <div class="field">
-        <label>Land cost (₹/sqft)</label>
-        <div class="prefix-wrap"><span>₹</span><input type="number" id="landCost" value="300" min="0" step="10" oninput="calc()"></div>
+        <label>Land price (₹ per acre)</label>
+        <div class="prefix-wrap"><span>₹</span><input type="number" id="landPriceAcre" value="7800000" min="0" step="100000" oninput="calc()"></div>
+        <div class="derived" id="landCostSqftDerived">= ₹300/sqft</div>
       </div>
       <div class="field">
         <label>Development cost (₹/sqft)</label>
@@ -149,7 +151,7 @@
       <div class="field">
         <label>Ready reckoner rate (₹ per hectare)</label>
         <div class="prefix-wrap"><span>₹</span><input type="number" id="rrRate" value="5000000" min="0" step="50000" oninput="calc()"></div>
-        <div class="hint">1 hectare = 10,000 sqm = 1,07,639 sqft</div>
+        <div class="hint">1 hectare = 10,000 sqm ≈ 1,07,639 sqft</div>
       </div>
       <div class="field">
         <label>Stamp duty rate (%)</label>
@@ -157,7 +159,7 @@
         <div class="hint">Default: 7% on ready reckoner</div>
       </div>
       <div class="field" style="justify-content:flex-end">
-        <div class="stamp-info" id="stampInfo">—</div>
+        <div class="info-box info-amber" id="stampInfo">—</div>
       </div>
     </div>
   </div>
@@ -178,9 +180,7 @@
         <input type="month" id="endDate" oninput="calc()">
       </div>
       <div class="field" style="justify-content:flex-end">
-        <div class="stamp-info" style="background:#f0fdf4;border-color:#bbf7d0;color:#166534" id="holdingInfo">
-          Enter dates to see annualized ROI
-        </div>
+        <div class="info-box info-green" id="holdingInfo">Enter dates to see annualized ROI</div>
       </div>
     </div>
   </div>
@@ -256,7 +256,7 @@
     <div class="bar-wrap">
       <div style="font-size:12px;color:#888;margin-bottom:6px">Revenue split</div>
       <div class="bar-track">
-        <div class="bar-seg" id="bar-cost" style="background:#64748b"></div>
+        <div class="bar-seg" id="bar-cost"   style="background:#64748b"></div>
         <div class="bar-seg" id="bar-profit" style="background:#16a34a"></div>
         <div class="bar-seg" id="bar-unsold" style="background:#d97706"></div>
       </div>
@@ -281,7 +281,7 @@ function fmtINR(n) {
   if (Math.abs(n) >= 100000)   return '₹' + (n / 100000).toFixed(2) + ' L';
   return '₹' + n.toLocaleString('en-IN');
 }
-const fmtC   = n => '₹' + Math.round(n).toLocaleString('en-IN');
+const fmtC    = n => '₹' + Math.round(n).toLocaleString('en-IN');
 const fmtSqft = n => Math.round(n).toLocaleString('en-IN') + ' sqft';
 const fmtPct  = n => n.toFixed(1) + '%';
 const $       = id => document.getElementById(id);
@@ -295,32 +295,36 @@ function getMonths() {
 }
 
 function calc() {
-  const acres     = +$('acres').value     || 0;
-  const plotRatio = +$('plotRatio').value || 26000;
-  const sellPrice = +$('sellPrice').value || 0;
-  const landCost  = +$('landCost').value  || 0;
-  const devCost   = +$('devCost').value   || 0;
-  const commPct   = +$('commission').value|| 0;
-  const otherCost = +$('otherCost').value || 0;
-  const unsoldPct = +$('unsoldBuf').value || 0;
-  const rrRate    = +$('rrRate').value    || 0;   // ₹ per hectare
-  const stampPct  = +$('stampPct').value  || 0;
-  const months    = getMonths();
+  const acres          = +$('acres').value          || 0;
+  const plotRatio      = +$('plotRatio').value      || 26000;
+  const sellPrice      = +$('sellPrice').value      || 0;
+  const landPriceAcre  = +$('landPriceAcre').value  || 0;
+  const devCost        = +$('devCost').value        || 0;
+  const commPct        = +$('commission').value     || 0;
+  const otherCost      = +$('otherCost').value      || 0;
+  const unsoldPct      = +$('unsoldBuf').value      || 0;
+  const rrRate         = +$('rrRate').value         || 0;
+  const stampPct       = +$('stampPct').value       || 0;
+  const months         = getMonths();
+
+  // Land cost per sqft = price per acre ÷ plottable sqft per acre
+  const landCostPerSqft = plotRatio > 0 ? landPriceAcre / plotRatio : 0;
+  $('landCostSqftDerived').textContent = '= ' + fmtC(landCostPerSqft) + '/sqft on plot area';
 
   // Areas
-  const totalLandSqft  = acres * 43560;
-  const plotArea       = acres * plotRatio;
-  const sellableArea   = plotArea * (1 - unsoldPct / 100);
-  const unsoldArea     = plotArea - sellableArea;
+  const totalLandSqft = acres * 43560;
+  const plotArea      = acres * plotRatio;
+  const sellableArea  = plotArea * (1 - unsoldPct / 100);
+  const unsoldArea    = plotArea - sellableArea;
 
   // Stamp duty: total land in hectares × rrRate × stampPct%
-  const landHectares   = acres * 0.404686;           // 1 acre = 0.404686 ha
+  const landHectares   = acres * 0.404686;
   const totalStampDuty = landHectares * rrRate * (stampPct / 100);
   const stampPerSqft   = plotArea > 0 ? totalStampDuty / plotArea : 0;
 
   // Costs per sqft
   const commPerSqft      = sellPrice * commPct / 100;
-  const totalCostPerSqft = landCost + devCost + stampPerSqft + commPerSqft + otherCost;
+  const totalCostPerSqft = landCostPerSqft + devCost + stampPerSqft + commPerSqft + otherCost;
   const profitPerSqft    = sellPrice - totalCostPerSqft;
 
   // Totals
@@ -335,14 +339,14 @@ function calc() {
     roiAnnual = (Math.pow(1 + totalProfit / totalInvestment, 12 / months) - 1) * 100;
   }
 
-  // Update area summary
+  // Area summary
   $('r-totalArea').textContent  = fmtSqft(totalLandSqft);
   $('r-plotArea').textContent   = fmtSqft(plotArea);
   $('r-sellArea').textContent   = fmtSqft(sellableArea);
   $('r-unsoldArea').textContent = fmtSqft(unsoldArea) + ' (' + fmtPct(unsoldPct) + ')';
 
-  // Update cost breakdown
-  $('r-landSqft').textContent      = fmtC(landCost);
+  // Cost breakdown
+  $('r-landSqft').textContent      = fmtC(landCostPerSqft);
   $('r-devSqft').textContent       = fmtC(devCost);
   $('r-stampSqft').textContent     = fmtC(stampPerSqft) + '/sqft';
   $('r-commSqft').textContent      = fmtC(commPerSqft);
@@ -360,43 +364,41 @@ function calc() {
   $('m-totalRev').textContent    = fmtINR(totalRevenue);
 
   // Color states
-  const setColor = (id, ok) => {
-    const el = $(id).parentElement;
-    el.className = 'metric ' + (ok ? (id.includes('roi') || id.includes('margin') ? 'blue' : 'green') : 'red');
+  const setColor = (id, ok, type) => {
+    $(id).parentElement.className = 'metric ' + (ok ? (type || 'green') : 'red');
   };
-  setColor('m-profitSqft',  profitPerSqft >= 0);
-  setColor('m-totalProfit', totalProfit   >= 0);
-  setColor('m-roi',         roi           >= 0);
-  setColor('m-roiAnnual',   roiAnnual === null || roiAnnual >= 0);
+  setColor('m-profitSqft',  profitPerSqft >= 0, 'green');
+  setColor('m-totalProfit', totalProfit   >= 0, 'green');
+  setColor('m-roi',         roi           >= 0, 'blue');
+  setColor('m-roiAnnual',   roiAnnual === null || roiAnnual >= 0, 'blue');
 
-  // Stamp info
+  // Info boxes
   $('stampInfo').textContent =
     'Total stamp duty: ' + fmtINR(totalStampDuty) +
     ' on ' + landHectares.toFixed(3) + ' ha  ·  ' +
     fmtC(stampPerSqft) + '/sqft on plot area';
 
-  // Holding info
   $('holdingInfo').textContent = months
-    ? months + ' months holding  ·  Annualized ROI: ' + (roiAnnual !== null ? fmtPct(roiAnnual) : 'N/A')
+    ? months + ' months  ·  Annualized ROI: ' + (roiAnnual !== null ? fmtPct(roiAnnual) : 'N/A')
     : 'Enter dates to see annualized ROI';
 
   // Bar chart
-  const full = plotArea * sellPrice || 1;
+  const full    = plotArea * sellPrice || 1;
   const pCost   = Math.max(0, totalInvestment / full * 100);
   const pProfit = Math.max(0, totalProfit     / full * 100);
   const pUnsold = Math.max(0, unsoldArea * sellPrice / full * 100);
   const sum     = pCost + pProfit + pUnsold || 1;
 
   ['cost','profit','unsold'].forEach((k, i) => {
-    const vals  = [pCost, pProfit, pUnsold];
-    const el    = $('bar-' + k);
-    const w     = (vals[i] / sum * 100).toFixed(1);
-    el.style.width      = w + '%';
-    el.textContent      = vals[i] > 8 ? fmtPct(vals[i] / sum * 100) : '';
+    const vals = [pCost, pProfit, pUnsold];
+    const el   = $('bar-' + k);
+    const w    = (vals[i] / sum * 100).toFixed(1);
+    el.style.width  = w + '%';
+    el.textContent  = vals[i] > 8 ? fmtPct(vals[i] / sum * 100) : '';
   });
 }
 
-// Set default dates: today → +18 months
+// Default dates: today → +18 months
 const now = new Date();
 const pad = n => String(n).padStart(2, '0');
 $('startDate').value = now.getFullYear() + '-' + pad(now.getMonth() + 1);
