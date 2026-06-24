@@ -100,10 +100,13 @@
         <div class="hint">Default: 26,000 sqft/acre</div>
       </div>
       <div class="field">
-        <label>Selling price (₹ per sqft)</label>
-        <div class="prefix-wrap"><span>₹</span><input type="number" id="sellPrice" value="800" min="1" step="10" oninput="calc()"></div>
-      </div>
-    </div>
+  <label>Residential selling price (₹ per sqft)</label>
+  <div class="prefix-wrap"><span>₹</span><input type="number" id="sellPriceRes" value="800" min="1" step="10" oninput="calc()"></div>
+</div>
+<div class="field">
+  <label>Commercial selling price (₹ per sqft)</label>
+  <div class="prefix-wrap"><span>₹</span><input type="number" id="sellPriceCom" value="1200" min="1" step="10" oninput="calc()"></div>
+</div>
   </div>
 
   <!-- COST INPUTS -->
@@ -297,7 +300,9 @@ function getMonths() {
 function calc() {
   const acres          = +$('acres').value          || 0;
   const plotRatio      = +$('plotRatio').value      || 26000;
-  const sellPrice      = +$('sellPrice').value      || 0;
+  const sellPriceRes = +$('sellPriceRes').value || 0;
+  const sellPriceCom = +$('sellPriceCom').value || 0;
+  const sellPrice = (sellPriceRes + sellPriceCom) / 2;
   const landPriceAcre  = +$('landPriceAcre').value  || 0;
   const devCost        = +$('devCost').value        || 0;
   const commPct        = +$('commission').value     || 0;
