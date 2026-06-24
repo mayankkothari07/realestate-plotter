@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Real Estate Plotting Calculator</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f4f5f7; color: #1a1a1a; min-height: 100vh; }
+
+  header { background: #1a2e44; color: #fff; padding: 1.25rem 2rem; display: flex; align-items: center; gap: 12px; }
+  header h1 { font-size: 18px; font-weight: 600; }
+  header span { font-size: 12px; color: #8ab4d4; margin-left: auto; }
+
+  .container { max-width: 1100px; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+
+  .card { background: #fff; border-radius: 10px; border: 1px solid #e2e5ea; padding: 1.25rem 1.5rem; margin-bottom: 1rem; }
+  .card-title { font-size: 13px; font-weight: 600; color: #555; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 1rem; display: flex; align-items: center; gap: 8px; }
+  .card-title svg { opacity: 0.6; }
+
+  .grid { display: grid; gap: 14px; }
+  .g2 { grid-template-columns: 1fr 1fr; }
+  .g3 { grid-template-columns: 1fr 1fr 1fr; }
+  .g4 { grid-template-columns: repeat(4, 1fr); }
+  .g5 { grid-template-columns: repeat(5, 1fr); }
+
+  .field label { display: block; font-size: 12px; color: #666; margin-bottom: 5px; }
+  .field input { width: 100%; border: 1px solid #d1d5db; border-radius: 7px; padding: 8px 10px; font-size: 14px; color: #1a1a1a; outline: none; transition: border-color .15s; background: #fafafa; }
+  .field input:focus { border-color: #2563eb; background: #fff; box-shadow: 0 0 0 3px rgba(37,99,235,.1); }
+  .field input[type=month] { color: #444; }
+  .field .hint { font-size: 11px; color: #999; margin-top: 3px; }
+
+  .prefix-wrap { position: relative; }
+  .prefix-wrap span { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); font-size: 13px; color: #888; pointer-events: none; }
+  .prefix-wrap input { padding-left: 22px; }
+
+  .results-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 1rem; }
+  .metric { background: #f8f9fb; border-radius: 8px; padding: 1rem; border: 1px solid #eaedf1; text-align: center; }
+  .metric .mlabel { font-size: 11px; color: #888; margin-bottom: 6px; line-height: 1.4; }
+  .metric .mval { font-size: 20px; font-weight: 600; color: #1a1a1a; }
+  .metric.green .mval { color: #16a34a; }
+  .metric.red .mval { color: #dc2626; }
+  .metric.blue .mval { color: #2563eb; }
+
+  .breakdown { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+  .row { display: flex; justify-content: space-between; font-size: 13px; padding: 5px 0; border-bottom: 1px solid #f0f0f0; }
+  .row:last-child { border-bottom: none; font-weight: 600; color: #1a1a1a; }
+  .row .lbl { color: #555; }
+  .row .val { color: #1a1a1a; font-variant-numeric: tabular-nums; }
+
+  .bar-wrap { margin-top: .5rem; }
+  .bar-track { height: 24px; border-radius: 6px; overflow: hidden; display: flex; background: #eee; }
+  .bar-seg { height: 100%; display: flex; align-items: center; justify-content: center; font-size: 10px; color: #fff; font-weight: 600; white-space: nowrap; overflow: hidden; transition: width .4s; }
+  .bar-legend { display: flex; gap: 14px; margin-top: 6px; flex-wrap: wrap; }
+  .bar-legend span { font-size: 11px; color: #666; display: flex; align-items: center; gap: 5px; }
+  .bar-legend i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+
+  .divider { border: none; border-top: 1px solid #eaedf1; margin: 1rem 0; }
+
+  .stamp-info { background: #fffbeb; border: 1px solid #fde68a; border-radius: 7px; padding: .6rem .9rem; font-size: 12px; color: #92400e; margin-top: .5rem; }
+
+  .scenario-banner { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: .75rem 1rem; font-size: 13px; color: #1e40af; margin-bottom: 1rem; display: flex; align-items: center; gap: 8px; }
+
+  @media (max-width: 700px) {
+    .g3, .g4, .g5, .results-grid { grid-template-columns: 1fr 1fr; }
+    .g2, .breakdown { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 440px) {
+    .g2, .g3, .g4, .g5, .results-grid { grid-template-columns: 1fr; }
+  }
+
+  footer { text-align: center; font-size: 11px; color: #bbb; padding: 2rem; }
+</style>
+</head>
+<body>
+
+<header>
+  <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+  <h1>Real Estate Plotting Calculator</h1>
+  <span>All values in ₹ (Indian Rupees)</span>
+</header>
+
+<div class="container">
+
+  <!-- LAND INPUT -->
+  <div class="card">
+    <div class="card-title">
+      <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+      Land Details
+    </div>
+    <div class="grid g3">
+      <div class="field">
+        <label>Land area (acres)</label>
+        <input type="number" id="acres" value="1" min="0.1" step="0.1" oninput="calc()">
+      </div>
+      <div class="field">
+        <label>Plottable / saleable area (sqft per acre)</label>
+        <input type="number" id="plotRatio" value="26000" min="1000" step="100" oninput="calc()">
+        <div class="hint">Default: 26,000 sqft/acre</div>
+      </div>
+      <div class="field">
+        <label>Selling price (₹ per sqft)</label>
+        <div class="prefix-wrap"><span>₹</span><input type="number" id="sellPrice" value="800" min="1" step="10" oninput="calc()"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- COST INPUTS -->
+  <div class="card">
+    <div class="card-title">
+      <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      Cost Inputs
+    </div>
+    <div class="grid g5">
+      <div class="field">
+        <label>Land cost (₹/sqft)</label>
+        <div class="prefix-wrap"><span>₹</span><input type="number" id="landCost" value="300" min="0" step="10" oninput="calc()"></div>
+      </div>
+      <div class="field">
+        <label>Development cost (₹/sqft)</label>
+        <div class="prefix-wrap"><span>₹</span><input type="number" id="devCost" value="300" min="0" step="10" oninput="calc()"></div>
+        <div class="hint">Default: ₹300/sqft</div>
+      </div>
+      <div class="field">
+        <label>Commission (%)</label>
+        <input type="number" id="commission" value="5" min="0" max="100" step="0.5" oninput="calc()">
+        <div class="hint">Default: 5%</div>
+      </div>
+      <div class="field">
+        <label>Other charges (₹/sqft)</label>
+        <div class="prefix-wrap"><span>₹</span><input type="number" id="otherCost" value="100" min="0" step="10" oninput="calc()"></div>
+        <div class="hint">Default: ₹100/sqft</div>
+      </div>
+      <div class="field">
+        <label>Unsold buffer (%)</label>
+        <input type="number" id="unsoldBuf" value="15" min="0" max="100" step="1" oninput="calc()">
+        <div class="hint">Default: 15%</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STAMP DUTY -->
+  <div class="card">
+    <div class="card-title">
+      <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+      Stamp Duty &amp; Registration
+    </div>
+    <div class="grid g3">
+      <div class="field">
+        <label>Ready reckoner rate (₹ per hectare)</label>
+        <div class="prefix-wrap"><span>₹</span><input type="number" id="rrRate" value="5000000" min="0" step="50000" oninput="calc()"></div>
+        <div class="hint">1 hectare = 10,000 sqm = 1,07,639 sqft</div>
+      </div>
+      <div class="field">
+        <label>Stamp duty rate (%)</label>
+        <input type="number" id="stampPct" value="7" min="0" max="15" step="0.5" oninput="calc()">
+        <div class="hint">Default: 7% on ready reckoner</div>
+      </div>
+      <div class="field" style="justify-content:flex-end">
+        <div class="stamp-info" id="stampInfo">—</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HOLDING PERIOD -->
+  <div class="card">
+    <div class="card-title">
+      <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      Holding Period
+    </div>
+    <div class="grid g3">
+      <div class="field">
+        <label>Project start</label>
+        <input type="month" id="startDate" oninput="calc()">
+      </div>
+      <div class="field">
+        <label>Expected completion / sale</label>
+        <input type="month" id="endDate" oninput="calc()">
+      </div>
+      <div class="field" style="justify-content:flex-end">
+        <div class="stamp-info" style="background:#f0fdf4;border-color:#bbf7d0;color:#166534" id="holdingInfo">
+          Enter dates to see annualized ROI
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESULTS -->
+  <div class="card">
+    <div class="card-title">
+      <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      Results
+    </div>
+
+    <div class="results-grid">
+      <div class="metric green">
+        <div class="mlabel">Profit per sqft</div>
+        <div class="mval" id="m-profitSqft">—</div>
+      </div>
+      <div class="metric green">
+        <div class="mlabel">Total profit (sold plots)</div>
+        <div class="mval" id="m-totalProfit">—</div>
+      </div>
+      <div class="metric blue">
+        <div class="mlabel">Overall ROI</div>
+        <div class="mval" id="m-roi">—</div>
+      </div>
+      <div class="metric blue">
+        <div class="mlabel">Annualized ROI</div>
+        <div class="mval" id="m-roiAnnual">—</div>
+      </div>
+    </div>
+
+    <div class="results-grid">
+      <div class="metric">
+        <div class="mlabel">Break-even price / sqft</div>
+        <div class="mval" id="m-breakeven">—</div>
+      </div>
+      <div class="metric">
+        <div class="mlabel">Profit margin on revenue</div>
+        <div class="mval" id="m-margin">—</div>
+      </div>
+      <div class="metric">
+        <div class="mlabel">Total investment</div>
+        <div class="mval" id="m-totalInv">—</div>
+      </div>
+      <div class="metric">
+        <div class="mlabel">Total revenue (sold)</div>
+        <div class="mval" id="m-totalRev">—</div>
+      </div>
+    </div>
+
+    <hr class="divider">
+
+    <div class="breakdown">
+      <div>
+        <div style="font-size:12px;color:#888;margin-bottom:8px;font-weight:600;text-transform:uppercase;letter-spacing:.4px">Area summary</div>
+        <div class="row"><span class="lbl">Total land area</span><span class="val" id="r-totalArea">—</span></div>
+        <div class="row"><span class="lbl">Plottable area</span><span class="val" id="r-plotArea">—</span></div>
+        <div class="row"><span class="lbl">Effective sellable (after buffer)</span><span class="val" id="r-sellArea">—</span></div>
+        <div class="row"><span class="lbl">Unsold buffer area</span><span class="val" id="r-unsoldArea">—</span></div>
+      </div>
+      <div>
+        <div style="font-size:12px;color:#888;margin-bottom:8px;font-weight:600;text-transform:uppercase;letter-spacing:.4px">Cost breakdown per sqft</div>
+        <div class="row"><span class="lbl">Land cost</span><span class="val" id="r-landSqft">—</span></div>
+        <div class="row"><span class="lbl">Development</span><span class="val" id="r-devSqft">—</span></div>
+        <div class="row"><span class="lbl">Stamp duty &amp; registration</span><span class="val" id="r-stampSqft">—</span></div>
+        <div class="row"><span class="lbl">Commission</span><span class="val" id="r-commSqft">—</span></div>
+        <div class="row"><span class="lbl">Other charges</span><span class="val" id="r-otherSqft">—</span></div>
+        <div class="row"><span class="lbl">Total cost / sqft</span><span class="val" id="r-totalCostSqft">—</span></div>
+      </div>
+    </div>
+
+    <hr class="divider">
+
+    <div class="bar-wrap">
+      <div style="font-size:12px;color:#888;margin-bottom:6px">Revenue split</div>
+      <div class="bar-track">
+        <div class="bar-seg" id="bar-cost" style="background:#64748b"></div>
+        <div class="bar-seg" id="bar-profit" style="background:#16a34a"></div>
+        <div class="bar-seg" id="bar-unsold" style="background:#d97706"></div>
+      </div>
+      <div class="bar-legend">
+        <span><i style="background:#64748b"></i>Cost</span>
+        <span><i style="background:#16a34a"></i>Profit</span>
+        <span><i style="background:#d97706"></i>Unsold loss</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<footer>Real Estate Plotting Calculator &nbsp;·&nbsp; All calculations are estimates for planning purposes only</footer>
+
+<script>
+const SQFT_PER_HECTARE = 107639;
+
+function fmtINR(n) {
+  n = Math.round(n);
+  if (Math.abs(n) >= 10000000) return '₹' + (n / 10000000).toFixed(2) + ' Cr';
+  if (Math.abs(n) >= 100000)   return '₹' + (n / 100000).toFixed(2) + ' L';
+  return '₹' + n.toLocaleString('en-IN');
+}
+const fmtC   = n => '₹' + Math.round(n).toLocaleString('en-IN');
+const fmtSqft = n => Math.round(n).toLocaleString('en-IN') + ' sqft';
+const fmtPct  = n => n.toFixed(1) + '%';
+const $       = id => document.getElementById(id);
+
+function getMonths() {
+  const s = $('startDate').value, e = $('endDate').value;
+  if (!s || !e) return null;
+  const sd = new Date(s + '-01'), ed = new Date(e + '-01');
+  const m = (ed.getFullYear() - sd.getFullYear()) * 12 + (ed.getMonth() - sd.getMonth());
+  return m > 0 ? m : null;
+}
+
+function calc() {
+  const acres     = +$('acres').value     || 0;
+  const plotRatio = +$('plotRatio').value || 26000;
+  const sellPrice = +$('sellPrice').value || 0;
+  const landCost  = +$('landCost').value  || 0;
+  const devCost   = +$('devCost').value   || 0;
+  const commPct   = +$('commission').value|| 0;
+  const otherCost = +$('otherCost').value || 0;
+  const unsoldPct = +$('unsoldBuf').value || 0;
+  const rrRate    = +$('rrRate').value    || 0;   // ₹ per hectare
+  const stampPct  = +$('stampPct').value  || 0;
+  const months    = getMonths();
+
+  // Areas
+  const totalLandSqft  = acres * 43560;
+  const plotArea       = acres * plotRatio;
+  const sellableArea   = plotArea * (1 - unsoldPct / 100);
+  const unsoldArea     = plotArea - sellableArea;
+
+  // Stamp duty: total land in hectares × rrRate × stampPct%
+  const landHectares   = acres * 0.404686;           // 1 acre = 0.404686 ha
+  const totalStampDuty = landHectares * rrRate * (stampPct / 100);
+  const stampPerSqft   = plotArea > 0 ? totalStampDuty / plotArea : 0;
+
+  // Costs per sqft
+  const commPerSqft      = sellPrice * commPct / 100;
+  const totalCostPerSqft = landCost + devCost + stampPerSqft + commPerSqft + otherCost;
+  const profitPerSqft    = sellPrice - totalCostPerSqft;
+
+  // Totals
+  const totalInvestment = plotArea * totalCostPerSqft;
+  const totalRevenue    = sellableArea * sellPrice;
+  const totalProfit     = sellableArea * profitPerSqft;
+  const roi             = totalInvestment > 0 ? (totalProfit / totalInvestment * 100) : 0;
+  const margin          = totalRevenue    > 0 ? (totalProfit / totalRevenue    * 100) : 0;
+
+  let roiAnnual = null;
+  if (months && months > 0 && totalInvestment > 0 && totalProfit / totalInvestment > -1) {
+    roiAnnual = (Math.pow(1 + totalProfit / totalInvestment, 12 / months) - 1) * 100;
+  }
+
+  // Update area summary
+  $('r-totalArea').textContent  = fmtSqft(totalLandSqft);
+  $('r-plotArea').textContent   = fmtSqft(plotArea);
+  $('r-sellArea').textContent   = fmtSqft(sellableArea);
+  $('r-unsoldArea').textContent = fmtSqft(unsoldArea) + ' (' + fmtPct(unsoldPct) + ')';
+
+  // Update cost breakdown
+  $('r-landSqft').textContent      = fmtC(landCost);
+  $('r-devSqft').textContent       = fmtC(devCost);
+  $('r-stampSqft').textContent     = fmtC(stampPerSqft) + '/sqft';
+  $('r-commSqft').textContent      = fmtC(commPerSqft);
+  $('r-otherSqft').textContent     = fmtC(otherCost);
+  $('r-totalCostSqft').textContent = fmtC(totalCostPerSqft);
+
+  // Metrics
+  $('m-profitSqft').textContent  = fmtC(profitPerSqft);
+  $('m-totalProfit').textContent = fmtINR(totalProfit);
+  $('m-roi').textContent         = fmtPct(roi);
+  $('m-roiAnnual').textContent   = roiAnnual !== null ? fmtPct(roiAnnual) : '—';
+  $('m-breakeven').textContent   = fmtC(totalCostPerSqft);
+  $('m-margin').textContent      = fmtPct(margin);
+  $('m-totalInv').textContent    = fmtINR(totalInvestment);
+  $('m-totalRev').textContent    = fmtINR(totalRevenue);
+
+  // Color states
+  const setColor = (id, ok) => {
+    const el = $(id).parentElement;
+    el.className = 'metric ' + (ok ? (id.includes('roi') || id.includes('margin') ? 'blue' : 'green') : 'red');
+  };
+  setColor('m-profitSqft',  profitPerSqft >= 0);
+  setColor('m-totalProfit', totalProfit   >= 0);
+  setColor('m-roi',         roi           >= 0);
+  setColor('m-roiAnnual',   roiAnnual === null || roiAnnual >= 0);
+
+  // Stamp info
+  $('stampInfo').textContent =
+    'Total stamp duty: ' + fmtINR(totalStampDuty) +
+    ' on ' + landHectares.toFixed(3) + ' ha  ·  ' +
+    fmtC(stampPerSqft) + '/sqft on plot area';
+
+  // Holding info
+  $('holdingInfo').textContent = months
+    ? months + ' months holding  ·  Annualized ROI: ' + (roiAnnual !== null ? fmtPct(roiAnnual) : 'N/A')
+    : 'Enter dates to see annualized ROI';
+
+  // Bar chart
+  const full = plotArea * sellPrice || 1;
+  const pCost   = Math.max(0, totalInvestment / full * 100);
+  const pProfit = Math.max(0, totalProfit     / full * 100);
+  const pUnsold = Math.max(0, unsoldArea * sellPrice / full * 100);
+  const sum     = pCost + pProfit + pUnsold || 1;
+
+  ['cost','profit','unsold'].forEach((k, i) => {
+    const vals  = [pCost, pProfit, pUnsold];
+    const el    = $('bar-' + k);
+    const w     = (vals[i] / sum * 100).toFixed(1);
+    el.style.width      = w + '%';
+    el.textContent      = vals[i] > 8 ? fmtPct(vals[i] / sum * 100) : '';
+  });
+}
+
+// Set default dates: today → +18 months
+const now = new Date();
+const pad = n => String(n).padStart(2, '0');
+$('startDate').value = now.getFullYear() + '-' + pad(now.getMonth() + 1);
+const end = new Date(now); end.setMonth(end.getMonth() + 18);
+$('endDate').value   = end.getFullYear() + '-' + pad(end.getMonth() + 1);
+
+calc();
+</script>
+</body>
+</html>
